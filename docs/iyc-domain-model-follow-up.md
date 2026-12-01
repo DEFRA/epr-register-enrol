@@ -15,10 +15,10 @@ no legacy bridging work is needed.
 
 ### Flags (cdp-app-config `origin/main`, backend)
 
-| Env | ExpandEnabled | DualWriteSeed | DualWrite | InYearChangesEnabled | SubmitToCaseManagement |
-| --- | --- | --- | --- | --- | --- |
-| dev, test, ext-test, perf-test | true | true | true | false | not set (false) |
-| prod | true | false | false | false | not set (false) |
+| Env | ExpandEnabled | DualWriteSeed | DualWrite | InYearChangesEnabled |
+| --- | --- | --- | --- | --- |
+| dev, test, ext-test, perf-test | true | true | true | false |
+| prod | true | false | false | false |
 
 IYC has never been on in a deployed environment, so there is no `accreditationChangeRequests` data to migrate.
 `FeatureFlags.cs:32` already refuses `InYearChangesEnabled` without `DualWrite` outside Development.
