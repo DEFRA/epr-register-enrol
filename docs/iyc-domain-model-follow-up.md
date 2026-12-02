@@ -13,14 +13,20 @@ no legacy bridging work is needed.
 
 ## Where things stand
 
-### Flags (cdp-app-config `origin/main`, backend)
+### Flags (cdp-app-config `origin/main`, backend, at 2026-11-13)
 
-| Env | ExpandEnabled | DualWriteSeed | DualWrite | InYearChangesEnabled | SubmitToCaseManagement |
-| --- | --- | --- | --- | --- | --- |
-| dev, test, ext-test, perf-test | true | true | true | false | not set (false) |
-| prod | true | false | false | false | not set (false) |
+| Env | ExpandEnabled | DualWriteSeed | DualWrite | InYearChangesEnabled |
+| --- | --- | --- | --- | --- |
+| dev, test, ext-test, perf-test | true | true | true | false |
+| prod | true | false | false | false |
 
-IYC has never been on in a deployed environment, so there is no `accreditationChangeRequests` data to migrate.
+At 2026-11-13, IYC had never been on in a deployed environment, so there was no `accreditationChangeRequests` data to
+migrate.
+
+> **Out of date (2026-12-01):** cdp-app-config turned IYC on in dev on 2026-11-18 and in test on 2026-11-20, so both
+> may hold `accreditationChangeRequests` data: check before relying on there being none. Prod has had `DualWriteSeed`
+> and `DualWrite` on since 2026-11-17, with IYC still off.
+
 `FeatureFlags.cs:32` already refuses `InYearChangesEnabled` without `DualWrite` outside Development.
 
 ### James's analysis, checked
