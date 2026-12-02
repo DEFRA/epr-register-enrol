@@ -216,6 +216,12 @@ services:
       DevSeedData__Enabled: "true"
       # RA-425: the registration status endpoint the /manage pages read.
       FeatureFlags__InYearChangesEnabled: "true"
+      # RA-600: GOV.UK Pay card payments for in-year changes. The key is a test
+      # (sandbox) account's API key from .env; without one, card payment can't
+      # start and bank transfer still works. GOV.UK Pay sends the operator back
+      # to the frontend here.
+      GOV_PAY__API_KEY: ${GOV_PAY__API_KEY:-}
+      GovPay__FrontendBaseUrl: http://localhost:3000
       # RA-739: submitting an add-ORS change request sends it to the real
       # case-management-backend, which raises one work item per site.
       AccreditationChanges__SubmitToCaseManagement: "true"
