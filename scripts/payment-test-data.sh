@@ -15,15 +15,30 @@
 #   50035 F  20 paid changes: £6,560, over the £5,000 card limit
 #   50036 G  nothing raised: 5 accredited and 5 registered ORSs, to pay by card
 #   50037 H  nothing raised: 5 accredited and 5 registered ORSs, to pay by bank transfer
+#   50038 I  England (EA): 2 paid and 1 free change, card or bank transfer
+#   50039 J  Wales (NRW): 2 paid and 1 free change, card or bank transfer
+#   50040 K  Scotland (SEPA): 2 paid and 1 free change, bank transfer only
+#   50041 L  Northern Ireland (NIEA): 2 paid and 1 free change, bank transfer only
+#   50045 M  England (EA): nothing raised, 5 accredited and 5 registered ORSs, for exploratory testing
+#   50046 N  England (EA): the same
+#   50047 O  Wales (NRW): the same
+#   50048 P  Scotland (SEPA): the same, bank transfer only
+#   50049 Q  Northern Ireland (NIEA): the same, bank transfer only
 #
-# A, B and D to F get one submitted, unpaid application each, to pay later. C
-# gets its change made but not submitted. G and H are left with nothing raised,
+# A, B, D to F and I to L get one submitted, unpaid application each, to pay
+# later; I to L check each regulator's routing, bank details and payment
+# reference (GOV.UK Pay takes cards for the EA and NRW only). C
+# gets its change made but not submitted. G, H and M to Q are left with nothing raised,
 # to add sites, submit and pay straight through.
 #
 # Reset deletes only these orgs' data, in both databases: change requests,
 # payments, accreditation, registration and their domain-model versions in the
 # operator backend's; work items and submissions in Case Management's. Then the
 # backend restarts and its dev seed puts the orgs back as new.
+#
+# The year is the seed's, read from the backend (the year its clock said when
+# it started, which is not this machine's if the stack started before
+# 1 January). Set YEAR to use another.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -32,11 +47,56 @@ BACKEND=${BACKEND:-http://localhost:8080}
 FRONTEND=${FRONTEND:-http://localhost:3000}
 MONGO_CONTAINER=${MONGO_CONTAINER:-epr-register-enrol-mongodb-1}
 BACKEND_SERVICE=epr-register-enrol-backend
-YEAR=${YEAR:-$(date +%Y)}
-YY=${YEAR:2:2}
-ORGS=(50030 50031 50032 50033 50034 50035 50036 50037)
+YEAR_OVERRIDE=${YEAR:-}
+YEAR=""
+YY=""
+ORGS=(50030 50031 50032 50033 50034 50035 50036 50037 50038 50039 50040 50041 50045 50046 50047 50048 50049)
+
+OUT=$(mktemp "${TMPDIR:-/tmp}/payment-test-data.XXXXXX")
+trap 'rm -f "$OUT"' EXIT
 
 app_id() { printf 'a%s%019d' "$YEAR" "$1"; }
+
+# The regulator's letter in an org's registration number, and the payment
+# reference the frontend gives its nation (paymentDetails.js).
+agency_for() {
+  case $1 in
+    50039 | 50047) echo W ;; 50040 | 50048) echo S ;; 50041 | 50049) echo N ;; *) echo E ;;
+  esac
+}
+payment_reference_for() {
+  case $(agency_for "$1") in
+    W) echo "PREX/$1" ;; S) echo "E800 81581/$1" ;; N) echo "NI/PR/REEX/$1" ;; *) echo "PR/PK/EXP/$1" ;;
+  esac
+}
+
+# The year of the first scenario org's seeded accreditation (its newest Plastic
+# exporter one), or nothing if the backend has none yet.
+seeded_year() {
+  curl -sf "$BACKEND/api/v1/accreditation-applications/${ORGS[0]}" | python3 -c '
+import json, sys
+years = [a["year"] for a in json.load(sys.stdin) if a.get("isExporter") and a.get("materialType") == "Plastic"]
+print(max(years) if years else "")' 2>/dev/null || true
+}
+
+# Sets YEAR, and YY and app_id with it: YEAR if given, else the seed's. With
+# "wait", polls while the backend restarts and reseeds.
+use_year() {
+  local tries=1
+  [[ ${1:-} == wait ]] && tries=30
+  YEAR=$YEAR_OVERRIDE
+  while [[ -z $YEAR ]]; do
+    YEAR=$(seeded_year)
+    [[ -n $YEAR ]] && break
+    tries=$((tries - 1))
+    if ((tries <= 0)); then
+      echo "Could not read the seeded year from $BACKEND for org ${ORGS[0]}; set YEAR to choose one" >&2
+      exit 1
+    fi
+    sleep 2
+  done
+  YY=${YEAR:2:2}
+}
 
 reset() {
   local apps="" regs="" orgs=""
@@ -64,18 +124,20 @@ reset() {
     print('  deleted', JSON.stringify(counts));"
   echo "Restarting the backend so its dev seed recreates them"
   docker compose restart "$BACKEND_SERVICE" >/dev/null
+  # The reseed may be for a new year, if the backend's clock has moved on.
+  use_year wait
   curl -sf --retry 30 --retry-connrefused --retry-all-errors --retry-delay 2 \
     -o /dev/null "$BACKEND/api/v1/accreditation-changes/${ORGS[0]}/$(app_id "${ORGS[0]}")"
-  echo "  backend is back"
+  echo "  backend is back, seeded for $YEAR"
 }
 
 api() {
   local method=$1 path=$2 body=${3:-}
   local status
-  status=$(curl -s -o /tmp/payment-test-data.out -w '%{http_code}' -X "$method" \
+  status=$(curl -s -o "$OUT" -w '%{http_code}' -X "$method" \
     -H 'content-type: application/json' ${body:+-d "$body"} "$BACKEND$path")
   if [[ $status != 2* ]]; then
-    echo "  $method $path failed: HTTP $status $(head -c 300 /tmp/payment-test-data.out)" >&2
+    echo "  $method $path failed: HTTP $status $(head -c 300 "$OUT")" >&2
     exit 1
   fi
 }
@@ -103,7 +165,7 @@ submit() {
   base=$(base_for "$org")
   prepare "$org" "$adds" "$updates"
   local reference=""
-  [[ -n $adds ]] && reference=",\"paymentReference\":\"PR/PK/EXP/$org\""
+  [[ -n $adds ]] && reference=",\"paymentReference\":\"$(payment_reference_for "$org")\""
   api POST "$base/submit" \
     "{\"fullName\":\"Test Operator\",\"jobTitle\":\"Compliance Manager\",\"email\":\"test@defra.gov.uk\"$reference}"
 }
@@ -111,25 +173,29 @@ submit() {
 seq_ids() { seq "$1" "$2" | tr '\n' ' '; }
 
 submit_all() {
-  echo "Submitting A, B and D to F unpaid; C ready to submit; G and H left empty"
+  echo "Submitting A, B, D to F and I to L unpaid; C ready to submit; G, H and M to Q left empty"
   submit 50030 "903002" ""
   submit 50031 "903102" ""
   prepare 50032 "" "903201"
   submit 50033 "$(seq_ids 903304 903308)" "$(seq_ids 903301 903303)"
   submit 50034 "$(seq_ids 903404 903408)" "$(seq_ids 903401 903403)"
   submit 50035 "$(seq_ids 903502 903521)" ""
+  for org in 50038 50039 50040 50041; do
+    local first=$((900000 + (org - 50000) * 100))
+    submit "$org" "$((first + 2)) $((first + 3))" "$((first + 1))"
+  done
   echo "  done"
 }
 
 status() {
-  local labels=("A  1 paid (card)" "B  1 paid (bank transfer)" "C  1 free, not submitted" "D  5 paid + 3 free (card)" "E  5 paid + 3 free (bank transfer)" "F  20 paid (over limit)" "G  nothing raised (card)" "H  nothing raised (bank transfer)")
+  local labels=("A  1 paid (card)" "B  1 paid (bank transfer)" "C  1 free, not submitted" "D  5 paid + 3 free (card)" "E  5 paid + 3 free (bank transfer)" "F  20 paid (over limit)" "G  nothing raised (card)" "H  nothing raised (bank transfer)" "I  England (EA)" "J  Wales (NRW)" "K  Scotland (SEPA), bank transfer only" "L  Northern Ireland (NIEA), bank transfer only" "M  explore: England (EA)" "N  explore: England (EA)" "O  explore: Wales (NRW)" "P  explore: Scotland (SEPA), bank transfer only" "Q  explore: Northern Ireland (NIEA), bank transfer only")
   local i=0
   for org in "${ORGS[@]}"; do
     local app
     app=$(app_id "$org")
     curl -sf "$BACKEND/api/v1/accreditation-changes/$org/$app" | python3 -c '
 import json, sys
-org, app, label, front, yy = sys.argv[1:6]
+org, app, label, front, yy, agency = sys.argv[1:7]
 view = json.load(sys.stdin)
 submitted = [r for r in view["requests"] if r["status"] == "Submitted"]
 print(f"{org} {label}")
@@ -143,8 +209,8 @@ for r in submitted:
     refs = [s["caseManagementReference"] for s in r["sites"]]
     charge = r["charge"]["totalPence"] / 100
     print(f"   {refs[0]}..{refs[-1]} ({len(refs)} items), charge £{charge:,.2f}")
-print(f"   dashboard: {front}/manage/{org}/R{yy}EX0{org}0001PL/Plastic")
-' "$org" "$app" "${labels[$i]}" "$FRONTEND" "$YY"
+print(f"   dashboard: {front}/manage/{org}/R{yy}{agency}X0{org}0001PL/Plastic")
+' "$org" "$app" "${labels[$i]}" "$FRONTEND" "$YY" "$(agency_for "$org")"
     curl -sf "$BACKEND/api/v1/accreditation-changes/$org/$app/payment-status" | python3 -c '
 import json, sys
 for r in json.load(sys.stdin):
@@ -152,6 +218,8 @@ for r in json.load(sys.stdin):
     i=$((i + 1))
   done
 }
+
+use_year
 
 case "${1:-all}" in
   reset) reset ;;
