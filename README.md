@@ -140,6 +140,45 @@ the Defra organisation with the same id, so that user can open that
 organisation's accreditation pages. The stub's README lists the users and
 explains how to register more.
 
+### Paying for in-year changes (GOV.UK Pay)
+
+Card payment for in-year ORS changes (RA-600) goes to GOV.UK Pay's sandbox.
+Put the RE/EX Payment Sandbox account's **test** API key in `.env` as
+`GOV_PAY__API_KEY` (see [`.env.example`](.env.example)). Without it, card
+payment can't start; bank transfer still works. GOV.UK Pay's test cards are
+in its documentation (for example `4444333322221111` succeeds and
+`4000000000000002` is declined).
+
+[`scripts/payment-test-data.sh`](scripts/payment-test-data.sh) gives each
+payment scenario its own dev org. 50030, 50031 and 50033 to 50035 each get
+one submitted, unpaid in-year change application, to come back and pay later.
+50032's change is made but not submitted. 50036 and
+50037 are left with nothing raised, to add sites, submit and pay straight
+through:
+
+| Org | Scenario |
+| --- | --- |
+| 50030 | 1 paid change, to pay by card |
+| 50031 | 1 paid change, to pay by bank transfer (duly made in Case Management) |
+| 50032 | 1 free change (an ORS update), made but not submitted: submit it and see there is no payment step |
+| 50033 | 5 paid and 3 free changes, to pay by card |
+| 50034 | 5 paid and 3 free changes, to pay by bank transfer |
+| 50035 | 20 paid changes: £6,560, over the £5,000 card limit |
+| 50036 | Nothing raised: 5 accredited and 5 registered ORSs, to pay by card |
+| 50037 | Nothing raised: 5 accredited and 5 registered ORSs, to pay by bank transfer |
+
+```bash
+scripts/payment-test-data.sh          # clear the eight orgs and set up 50030 to 50035 again
+scripts/payment-test-data.sh reset    # clear only: fresh orgs, nothing submitted
+scripts/payment-test-data.sh status   # each scenario's references, charge and payment state
+```
+
+It only touches those orgs, in both databases (operator and Case
+Management), and restarts the operator backend so its dev seed recreates
+them. The orgs come from the backend's dev seed, so they need a backend
+built from RA-600 or later. Sign in as the stub operator and open
+`http://localhost:3000/manage/<org>/R<yy>EX0<org>0001PL/Plastic`.
+
 ## Running the frontend E2E journey tests locally
 
 The `epr-register-enrol-fe-tests` submodule carries its own Docker Compose
