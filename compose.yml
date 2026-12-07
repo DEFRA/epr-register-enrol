@@ -218,9 +218,9 @@ services:
       FeatureFlags__InYearChangesEnabled: "true"
       # RA-600: GOV.UK Pay card payments for in-year changes. RA-860: one test
       # (sandbox) API key per agency's GOV.UK Pay service, from .env: England
-      # (EA) and Wales (NRW). Without an agency's key, its operators' card
-      # payments can't start and bank transfer still works. GOV.UK Pay sends
-      # the operator back to the frontend here.
+      # (EA) and Wales (NRW). Without an agency's key, its operators aren't
+      # offered card payment and pay by bank transfer. GOV.UK Pay sends the
+      # operator back to the frontend here.
       GOV_PAY__EA__API_KEY: ${GOV_PAY__EA__API_KEY:-}
       GOV_PAY__NRW__API_KEY: ${GOV_PAY__NRW__API_KEY:-}
       GovPay__FrontendBaseUrl: http://localhost:3000

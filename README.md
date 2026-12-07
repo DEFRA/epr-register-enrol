@@ -146,10 +146,14 @@ Card payment for in-year ORS changes (RA-600) goes to GOV.UK Pay's sandbox.
 Each agency has its own GOV.UK Pay service (RA-860), so put a **test** API key
 for each service in the Non Prod GOV.UK Pay account in `.env`:
 `GOV_PAY__EA__API_KEY` for England and `GOV_PAY__NRW__API_KEY` for Wales (see
-[`.env.example`](.env.example)). Without an agency's key, its operators' card
-payments can't start; bank transfer still works. GOV.UK Pay's test cards are
-in its documentation (for example `4444333322221111` succeeds and
+[`.env.example`](.env.example)). Without an agency's key, its operators aren't
+offered card payment and pay by bank transfer. GOV.UK Pay's test cards are in
+its documentation (for example `4444333322221111` succeeds and
 `4000000000000002` is declined).
+
+The fe-tests `@monorepo` specs (`npm run test:monorepo`, run against this
+stack) expect card to be offered before they choose bank transfer, so they need
+both keys set too. Any value will do for them: they never pay by card.
 
 [`scripts/payment-test-data.sh`](scripts/payment-test-data.sh) gives each
 payment scenario its own dev org. 50030, 50031, 50033 to 50035 and 50038 to
