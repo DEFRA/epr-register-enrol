@@ -143,18 +143,28 @@ explains how to register more.
 ### Paying for in-year changes (GOV.UK Pay)
 
 Card payment for in-year ORS changes (RA-600) goes to GOV.UK Pay's sandbox.
-Put the RE/EX Payment Sandbox account's **test** API key in `.env` as
-`GOV_PAY__API_KEY` (see [`.env.example`](.env.example)). Without it, card
-payment can't start; bank transfer still works. GOV.UK Pay's test cards are
-in its documentation (for example `4444333322221111` succeeds and
+Each agency has its own GOV.UK Pay service (RA-860), so put a **test** API key
+for each service in the Non Prod GOV.UK Pay account in `.env`:
+`GOV_PAY__EA__API_KEY` for England and `GOV_PAY__NRW__API_KEY` for Wales (see
+[`.env.example`](.env.example)). Without an agency's key, its operators aren't
+offered card payment and pay by bank transfer. GOV.UK Pay's test cards are in
+its documentation (for example `4444333322221111` succeeds and
 `4000000000000002` is declined).
 
+The fe-tests `@monorepo` specs (`npm run test:monorepo`, run against this
+stack) expect card to be offered before they choose bank transfer, so they need
+both keys set too. Any value will do for them: they never pay by card.
+
 [`scripts/payment-test-data.sh`](scripts/payment-test-data.sh) gives each
-payment scenario its own dev org. 50030, 50031 and 50033 to 50035 each get
-one submitted, unpaid in-year change application, to come back and pay later.
-50032's change is made but not submitted. 50036 and
-50037 are left with nothing raised, to add sites, submit and pay straight
-through:
+payment scenario its own dev org. 50030, 50031, 50033 to 50035 and 50038 to
+50041 each get one submitted, unpaid in-year change application, to come back
+and pay later. 50032's change is made but not submitted. 50036, 50037 and
+50045 to 50049 are left with nothing raised, to add sites, submit and pay
+straight through.
+
+GOV.UK Pay takes cards for England (EA) and Wales (NRW) only, each into its
+own agency's service (RA-860); Scotland (SEPA) and Northern Ireland (NIEA) pay
+by bank transfer. 50030 to 50037 are English (EA):
 
 | Org | Scenario |
 | --- | --- |
@@ -166,9 +176,17 @@ through:
 | 50035 | 20 paid changes: £6,560, over the £5,000 card limit |
 | 50036 | Nothing raised: 5 accredited and 5 registered ORSs, to pay by card |
 | 50037 | Nothing raised: 5 accredited and 5 registered ORSs, to pay by bank transfer |
+| 50038 | England (EA): 2 paid and 1 free change, by card (EA service) or bank transfer |
+| 50039 | Wales (NRW): 2 paid and 1 free change, by card (NRW service) or bank transfer |
+| 50040 | Scotland (SEPA): 2 paid and 1 free change, bank transfer only |
+| 50041 | Northern Ireland (NIEA): 2 paid and 1 free change, bank transfer only |
+| 50045, 50046 | England (EA), nothing raised: 5 accredited and 5 registered ORSs, to explore |
+| 50047 | Wales (NRW), nothing raised: the same |
+| 50048 | Scotland (SEPA), nothing raised: the same, bank transfer only |
+| 50049 | Northern Ireland (NIEA), nothing raised: the same, bank transfer only |
 
 ```bash
-scripts/payment-test-data.sh          # clear the eight orgs and set up 50030 to 50035 again
+scripts/payment-test-data.sh          # clear every scenario org and set up the submitted ones again
 scripts/payment-test-data.sh reset    # clear only: fresh orgs, nothing submitted
 scripts/payment-test-data.sh status   # each scenario's references, charge and payment state
 ```
