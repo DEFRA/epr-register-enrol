@@ -169,6 +169,11 @@ services:
       ENTRA_SUPPORT_USER_ROLE_VALUE: ${ENTRA_SUPPORT_USER_ROLE_VALUE_CASE_MANAGEMENT:-Waste.SupportUser.ReadOnly}
       AUTH_STUB_ENABLED: true
       AUTH_CALLBACK_BASE_URL: http://localhost:5001
+      # As management-fe's own compose: mgmt-tests' ra-625-cookie-consent and
+      # ra-627-gtm-container expect analytics on, with this placeholder
+      # container id, on a local stack.
+      ANALYTICS_ENABLED: true
+      ANALYTICS_GTM_CONTAINER_ID: GTM-LOCAL0000
     networks:
       - cdp-tenant
     develop:
