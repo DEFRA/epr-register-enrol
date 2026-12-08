@@ -11,3 +11,6 @@
 .env
 .DS_Store
 .tasks/
+
+# Local backups of compose overrides and scripts (never committed)
+*.bak-*
