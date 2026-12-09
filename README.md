@@ -228,8 +228,13 @@ So the tests exercise your working copy rather than a published image:
 
 ```bash
 docker build -t defradigital/epr-register-enrol-frontend:local lib/epr-register-enrol-frontend
-docker build -t defradigital/epr-register-enrol-backend:local  lib/epr-register-enrol-backend
+docker build -t defradigital/epr-register-enrol-backend:local  --build-arg SKIP_TESTS=true lib/epr-register-enrol-backend
 ```
+
+`SKIP_TESTS=true` skips the backend's unit tests in its image build (over 15
+minutes), so run them yourself (`dotnet test` in the backend) on any backend
+change. Use it only for this local sandbox image: the default build, CI and PR
+checks run the tests.
 
 ### 3. Start the test stack
 

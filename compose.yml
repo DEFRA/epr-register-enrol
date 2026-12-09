@@ -169,6 +169,11 @@ services:
       ENTRA_SUPPORT_USER_ROLE_VALUE: ${ENTRA_SUPPORT_USER_ROLE_VALUE_CASE_MANAGEMENT:-Waste.SupportUser.ReadOnly}
       AUTH_STUB_ENABLED: true
       AUTH_CALLBACK_BASE_URL: http://localhost:5001
+      # As management-fe's own compose: mgmt-tests' ra-625-cookie-consent and
+      # ra-627-gtm-container expect analytics on, with this placeholder
+      # container id, on a local stack.
+      ANALYTICS_ENABLED: true
+      ANALYTICS_GTM_CONTAINER_ID: GTM-LOCAL0000
     networks:
       - cdp-tenant
     develop:
@@ -216,6 +221,18 @@ services:
       DevSeedData__Enabled: "true"
       # RA-425: the registration status endpoint the /manage pages read.
       FeatureFlags__InYearChangesEnabled: "true"
+      # RA-659 bnb.23: dual-write, as cdp-app-config sets it for the backend in
+      # the deployed environments and as the fe-tests sandbox sets it
+      # (operator-be.env). ExpandEnabled builds the domain model collections;
+      # DualWriteSeed makes Seed write the organisation, registration and
+      # sites to them; DualWrite makes every write path write the legacy
+      # application and the model in one transaction (the mongodb replica set
+      # serves it). Without DualWrite a granted new registered ORS is written
+      # only to the legacy application, so the registration view never shows
+      # it. ReadFromModel stays off, as when deployed.
+      DomainModel__ExpandEnabled: "true"
+      DomainModel__DualWriteSeed: "true"
+      DomainModel__DualWrite: "true"
       # RA-600: GOV.UK Pay card payments for in-year changes. RA-860: one test
       # (sandbox) API key per agency's GOV.UK Pay service, from .env: England
       # (EA) and Wales (NRW). Without an agency's key, its operators aren't
