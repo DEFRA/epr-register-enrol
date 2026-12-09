@@ -2,7 +2,7 @@
 # RA-600: reset the GOV.UK Pay manual test data on the local stack, then submit
 # one unpaid in-year change application per scenario, ready to pay.
 #
-#   scripts/payment-test-data.sh          reset, then set up A to F (the default)
+#   scripts/payment-test-data.sh          reset, then set up A to L (the default)
 #   scripts/payment-test-data.sh reset    clear only: the orgs come back fresh, nothing submitted
 #   scripts/payment-test-data.sh status   show where each scenario's payment stands
 #
@@ -27,7 +27,8 @@
 #
 # A, B, D to F and I to L get one submitted, unpaid application each, to pay
 # later; I to L check each regulator's routing, bank details and payment
-# reference (GOV.UK Pay takes cards for the EA and NRW only). C
+# reference (GOV.UK Pay takes cards for the EA and NRW only, each in its own
+# agency's GOV.UK Pay service, RA-860). C
 # gets its change made but not submitted. G, H and M to Q are left with nothing raised,
 # to add sites, submit and pay straight through.
 #
