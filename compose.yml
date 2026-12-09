@@ -420,8 +420,11 @@ services:
 
 ################################################################################
 
+  # From 1.33.0 cdp-uploader keeps upload sessions in DynamoDB, not Redis: it
+  # needs DYNAMODB_ENDPOINT and the cdp-uploader-session table, which
+  # management-fe's compose/floci/start.d/20-setup-cdp-uploader.sh creates.
   cdp-uploader:
-    image: defradigital/cdp-uploader:${CDP_UPLOADER_VERSION:-latest}
+    image: defradigital/cdp-uploader:${CDP_UPLOADER_VERSION:-1.33.0}
     platform: linux/amd64
     ports:
       - '7337:7337'
@@ -430,18 +433,17 @@ services:
         condition: service_healthy
     links:
       - 'floci:localstack'
-      - 'redis:redis'
     env_file:
       - './lib/epr-register-enrol-frontend/compose/aws.env'
     environment:
       PORT: 7337
       NODE_ENV: development
-      REDIS_HOST: redis
       USE_SINGLE_INSTANCE_CACHE: true
       MOCK_VIRUS_SCAN_ENABLED: true
       MOCK_VIRUS_RESULT_DELAY: 3
       SQS_ENDPOINT: http://floci:4566
       S3_ENDPOINT: http://floci:4566
+      DYNAMODB_ENDPOINT: http://floci:4566
       SQS_SCAN_RESULTS: http://localhost:4566/000000000000/cdp-clamav-results
       SQS_SCAN_RESULTS_CALLBACK: http://localhost:4566/000000000000/cdp-uploader-scan-results-callback.fifo
       SQS_DOWNLOAD_REQUESTS: http://localhost:4566/000000000000/cdp-uploader-download-requests
