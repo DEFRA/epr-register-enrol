@@ -251,6 +251,35 @@ docker compose up --wait --wait-timeout 300 -d
 Every container must reach `Up` or `(healthy)`. Check with `docker ps`, and on
 a failure read that service's logs with `docker compose logs <service>`.
 
+To test only frontend changes, skip the backend build and use the published
+image: `EPR_REGISTER_ENROL_BACKEND=latest` (pull it first).
+
+**A host port is already taken, or Docker runs on another machine.** The
+runner reaches every service over the stack's own network, so the stack does
+not need its host ports (3000, 3001, 4444, 7337, 8080). Start it with an
+override that drops them. Keep the override outside the repo, for example
+`~/fe-tests-no-ports.yml`:
+
+```yaml
+services:
+  selenium-chrome:
+    ports: !reset []
+  cdp-uploader:
+    ports: !reset []
+  epr-register-enrol-frontend:
+    ports: !reset []
+  epr-register-enrol-frontend-query-disabled:
+    ports: !reset []
+  epr-register-enrol-backend:
+    ports: !reset []
+```
+
+```bash
+EPR_REGISTER_ENROL_FRONTEND=local \
+EPR_REGISTER_ENROL_BACKEND=local \
+docker compose -f compose.yml -f ~/fe-tests-no-ports.yml up --wait --wait-timeout 300 -d
+```
+
 ### 4. Build the test runner image
 
 ```bash
@@ -260,24 +289,75 @@ docker build -t epr-fe-tests .
 Skip this if the image exists and the suite hasn't changed since it was built
 (`docker image inspect epr-fe-tests --format '{{.Created}}'`).
 
+The image includes the docker CLI and its compose plugin. The `@docker-only`
+specs need them: their MongoDB helpers reach the stack's database with
+`docker compose exec`.
+
 ### 5. Run the suite
 
-The runner must join the same Docker network as the stack. Compose names it
-after the project directory, so it is `epr-register-enrol-fe-tests_cdp-tenant`:
+The runner needs:
+
+- **The stack's network.** Compose names it after the project directory, so it
+  is `epr-register-enrol-fe-tests_cdp-tenant`.
+- **`docker/config/journey-tests.env`.** It holds the service clients the
+  admin API specs sign as. `npm run test:github` loads it, but the container
+  doesn't.
+- **The Docker host and the compose project name.** The MongoDB helpers run
+  `docker compose exec` from `/app`. `COMPOSE_PROJECT_NAME` points them at the
+  stack, since the project name would otherwise be `app`.
+
+From the fe-tests submodule, with Docker on this machine (Docker Desktop, or
+Docker Engine on Linux), mount its socket. The runner then runs as root,
+because the image's `node` user can't open the socket:
 
 ```bash
-docker run --rm \
-  --network epr-register-enrol-fe-tests_cdp-tenant \
-  --entrypoint bash \
-  -e CHROMEDRIVER_URL=selenium-chrome \
-  -e BASE_URL=http://epr-register-enrol-frontend:3000 \
-  -e API_BASE_URL=http://epr-register-enrol-backend:8080 \
+runner_args=(
+  --network epr-register-enrol-fe-tests_cdp-tenant
+  --entrypoint bash
+  --env-file docker/config/journey-tests.env
+  -e CHROMEDRIVER_URL=selenium-chrome
+  -e BASE_URL=http://epr-register-enrol-frontend:3000
+  -e API_BASE_URL=http://epr-register-enrol-backend:8080
+  -e COMPOSE_PROJECT_NAME=epr-register-enrol-fe-tests
+)
+docker run --rm "${runner_args[@]}" \
+  -v /var/run/docker.sock:/var/run/docker.sock -u root \
   epr-fe-tests -c "rm -rf allure-results allure-report && npx wdio run wdio.github.conf.js"
+```
+
+Then run the serial specs (`test/serial-specs`) the same way, as CI does after
+the parallel run. They change state that every other spec shares, so they run
+alone:
+
+```bash
+docker run --rm "${runner_args[@]}" \
+  -v /var/run/docker.sock:/var/run/docker.sock -u root \
+  epr-fe-tests -c "npx wdio run wdio.github.serial.conf.js"
+```
+
+**Docker on another machine** (`DOCKER_HOST=tcp://…` with TLS). A bind mount
+would be read from the Docker host's disk, not yours. So create the runner,
+copy your client certificates into it, then start it. Replace the conf to
+run the serial specs:
+
+```bash
+docker create --name epr-fe-runner "${runner_args[@]}" \
+  -e DOCKER_HOST -e DOCKER_TLS_VERIFY=1 -e DOCKER_CERT_PATH=/tmp/docker-certs \
+  epr-fe-tests -c "rm -rf allure-results allure-report && npx wdio run wdio.github.conf.js"
+tar -C "${DOCKER_CERT_PATH:-$HOME/.docker}" --owner=1000 --group=1000 \
+  --transform 's,^\.,docker-certs,' -cf - ./ca.pem ./cert.pem ./key.pem \
+  | docker cp - epr-fe-runner:/tmp/
+docker start -a epr-fe-runner; docker rm epr-fe-runner
 ```
 
 Append `--spec test/specs/<name>.e2e.js` to the `wdio run` command to run a
 single spec — for example `operator-accreditation` (the reprocessor journey),
 `exporter-accreditation`, or `query-resubmit`.
+
+Some specs take a seeded organisation's application through to a final state,
+so a second run on the same stack can fail on them (`query-resubmit` does).
+For a clean re-run, tear the stack down with `docker compose down -v` and
+start it again.
 
 ### 6. Tear down
 
