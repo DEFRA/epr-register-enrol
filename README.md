@@ -10,6 +10,7 @@ their local auth stubs are tracked here as **git submodules** under `lib/`:
 | [`lib/epr-register-enrol-management-fe`](lib/epr-register-enrol-management-fe) | Internal case-management frontend |
 | [`lib/epr-register-enrol-management-be`](lib/epr-register-enrol-management-be) | Internal case-management backend |
 | [`lib/epr-register-enrol-admin`](lib/epr-register-enrol-admin) | Internal read-only Admin UI for production support |
+| [`lib/epr-register-enrol-admin-tests`](lib/epr-register-enrol-admin-tests) | Admin UI smoke tests (WebdriverIO, `@smoketest`) |
 | [`lib/epr-register-enrol-entra-stub`](lib/epr-register-enrol-entra-stub) | Azure Entra ID stub (case-management sign-in) |
 | [`lib/epr-register-enrol-defra-id-stub`](lib/epr-register-enrol-defra-id-stub) | Defra ID stub (operator sign-in) |
 

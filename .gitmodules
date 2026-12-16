@@ -25,3 +25,6 @@
 [submodule "lib/epr-register-enrol-admin"]
 	path = lib/epr-register-enrol-admin
 	url = git@github.com:DEFRA/epr-register-enrol-admin.git
+[submodule "lib/epr-register-enrol-admin-tests"]
+	path = lib/epr-register-enrol-admin-tests
+	url = git@github.com:DEFRA/epr-register-enrol-admin-tests.git
