@@ -174,7 +174,7 @@ by bank transfer. 50030 to 50037 are English (EA):
 | 50032 | 1 free change (an ORS update), made but not submitted: submit it and see there is no payment step |
 | 50033 | 5 paid and 3 free changes, to pay by card |
 | 50034 | 5 paid and 3 free changes, to pay by bank transfer |
-| 50035 | 20 paid changes: £6,560, over the £5,000 card limit |
+| 50035 | 153 paid changes: £50,184, over the £50,000 card limit |
 | 50036 | Nothing raised: 5 accredited and 5 registered ORSs, to pay by card |
 | 50037 | Nothing raised: 5 accredited and 5 registered ORSs, to pay by bank transfer |
 | 50038 | England (EA): 2 paid and 1 free change, by card (EA service) or bank transfer |

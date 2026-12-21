@@ -12,7 +12,7 @@
 #   50032 C  1 free change (an ORS update), ready but not submitted: submit it and see there's no payment step
 #   50033 D  5 paid and 3 free changes, to pay by card
 #   50034 E  5 paid and 3 free changes, to pay by bank transfer
-#   50035 F  20 paid changes: £6,560, over the £5,000 card limit
+#   50035 F  153 paid changes: £50,184, over the £50,000 card limit
 #   50036 G  nothing raised: 5 accredited and 5 registered ORSs, to pay by card
 #   50037 H  nothing raised: 5 accredited and 5 registered ORSs, to pay by bank transfer
 #   50038 I  England (EA): 2 paid and 1 free change, card or bank transfer
@@ -180,7 +180,7 @@ submit_all() {
   prepare 50032 "" "903201"
   submit 50033 "$(seq_ids 903304 903308)" "$(seq_ids 903301 903303)"
   submit 50034 "$(seq_ids 903404 903408)" "$(seq_ids 903401 903403)"
-  submit 50035 "$(seq_ids 903502 903521)" ""
+  submit 50035 "$(seq_ids 912002 912154)" ""
   for org in 50038 50039 50040 50041; do
     local first=$((900000 + (org - 50000) * 100))
     submit "$org" "$((first + 2)) $((first + 3))" "$((first + 1))"
@@ -189,7 +189,7 @@ submit_all() {
 }
 
 status() {
-  local labels=("A  1 paid (card)" "B  1 paid (bank transfer)" "C  1 free, not submitted" "D  5 paid + 3 free (card)" "E  5 paid + 3 free (bank transfer)" "F  20 paid (over limit)" "G  nothing raised (card)" "H  nothing raised (bank transfer)" "I  England (EA)" "J  Wales (NRW)" "K  Scotland (SEPA), bank transfer only" "L  Northern Ireland (NIEA), bank transfer only" "M  explore: England (EA)" "N  explore: England (EA)" "O  explore: Wales (NRW)" "P  explore: Scotland (SEPA), bank transfer only" "Q  explore: Northern Ireland (NIEA), bank transfer only")
+  local labels=("A  1 paid (card)" "B  1 paid (bank transfer)" "C  1 free, not submitted" "D  5 paid + 3 free (card)" "E  5 paid + 3 free (bank transfer)" "F  153 paid (over limit)" "G  nothing raised (card)" "H  nothing raised (bank transfer)" "I  England (EA)" "J  Wales (NRW)" "K  Scotland (SEPA), bank transfer only" "L  Northern Ireland (NIEA), bank transfer only" "M  explore: England (EA)" "N  explore: England (EA)" "O  explore: Wales (NRW)" "P  explore: Scotland (SEPA), bank transfer only" "Q  explore: Northern Ireland (NIEA), bank transfer only")
   local i=0
   for org in "${ORGS[@]}"; do
     local app
