@@ -180,6 +180,7 @@ submit_all() {
   prepare 50032 "" "903201"
   submit 50033 "$(seq_ids 903304 903308)" "$(seq_ids 903301 903303)"
   submit 50034 "$(seq_ids 903404 903408)" "$(seq_ids 903401 903403)"
+  # 153 sites overflow the usual 900000 + (org - 50000) * 100 ids, so use their own block 912002-912154 (backend DevExporterOrg SiteIdBlock 912000)
   submit 50035 "$(seq_ids 912002 912154)" ""
   for org in 50038 50039 50040 50041; do
     local first=$((900000 + (org - 50000) * 100))
