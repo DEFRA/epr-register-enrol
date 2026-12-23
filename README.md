@@ -234,8 +234,9 @@ docker build -t defradigital/epr-register-enrol-backend:local  --build-arg SKIP_
 
 `SKIP_TESTS=true` skips the backend's unit tests in its image build (over 15
 minutes), so run them yourself (`dotnet test` in the backend) on any backend
-change. Use it only for this local sandbox image: the default build, CI and PR
-checks run the tests.
+change. CI passes it only for e2e image builds, because the backend's unit
+tests run once per PR, in the backend's own PR check (`Run Pull Request
+Checks`), which must pass. The default build, and so publish, still runs them.
 
 ### 3. Start the test stack
 
@@ -326,20 +327,32 @@ docker run --rm "${runner_args[@]}" \
   epr-fe-tests -c "rm -rf allure-results allure-report && npx wdio run wdio.github.conf.js"
 ```
 
-Then run the serial specs (`test/serial-specs`) the same way, as CI does after
-the parallel run. They change state that every other spec shares, so they run
-alone:
+Then run the specs in `test/serial-specs` the same way, as CI does after the
+parallel run: first the lanes, then the serial run. The lanes
+(`wdio.github.lanes.conf.js`, `npm run test:github:lanes`) are the specs that
+only share a seeded org with a parallel spec, so they run side by side once the
+parallel run is over. The serial run (`wdio.github.serial.conf.js`, `npm run
+test:github:serial`) takes the rest one at a time, because they change state
+that every other spec shares:
 
 ```bash
+docker run --rm "${runner_args[@]}" \
+  -v /var/run/docker.sock:/var/run/docker.sock -u root \
+  epr-fe-tests -c "npx wdio run wdio.github.lanes.conf.js"
 docker run --rm "${runner_args[@]}" \
   -v /var/run/docker.sock:/var/run/docker.sock -u root \
   epr-fe-tests -c "npx wdio run wdio.github.serial.conf.js"
 ```
 
+`E2E_SESSIONS` (default 4) sets how many browser sessions run at once, for both
+the wdio workers and the Selenium container, as the CI action's `sessions`
+input does. To change it, set it on `docker compose up` in step 3 and pass the
+same value to the runner (`-e E2E_SESSIONS=<n>` in `runner_args`).
+
 **Docker on another machine** (`DOCKER_HOST=tcp://…` with TLS). A bind mount
 would be read from the Docker host's disk, not yours. So create the runner,
 copy your client certificates into it, then start it. Replace the conf to
-run the serial specs:
+run the lanes and then the serial specs:
 
 ```bash
 docker create --name epr-fe-runner "${runner_args[@]}" \
