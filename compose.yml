@@ -103,6 +103,16 @@ services:
       WorkItems__SeedOnStartup: "true"
       NOTIFY_API_KEY: ${NOTIFY_API_KEY}
       Notify__RegulatorMailboxes__England: regulator-england@example.test
+      # RA-840: the tonnage upgrade emails (ra-499-838 and ra-840 mgmt-tests specs). With no
+      # NOTIFY_API_KEY management-be uses its no-op client, which records the same audit entries.
+      Notify__Enabled: "true"
+      Notify__TriggersEnabled__TonnageSubmitted: "true"
+      Notify__TriggersEnabled__TonnageRegulatorSubmission: "true"
+      Notify__TriggersEnabled__TonnageDulyMade: "true"
+      Notify__TriggersEnabled__TonnageSlaExtended: "true"
+      Notify__TriggersEnabled__TonnageApproved: "true"
+      Notify__TriggersEnabled__TonnageRefused: "true"
+      Notify__TriggersEnabled__TonnageOfficerAssignment: "true"
       OPERATOR_SERVICE_BASE_URL: http://localhost:3000
       OperatorBackendApi__Enabled: "true"
       OperatorBackendApi__URL: "http://epr-register-enrol-backend:8080"
