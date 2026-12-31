@@ -107,10 +107,32 @@ docker compose down -v         # stop and remove containers + volumes
 | Case-management backend         | http://localhost:8085 |
 | EPR Register & Enrol frontend   | http://localhost:3000 |
 | EPR Register & Enrol backend    | http://localhost:8080 |
+| Admin UI (sign in as `support.readonly@test.gov.uk`, password `pass`) | http://localhost:3001 |
+| Entra ID stub (Admin UI sign-in) | http://localhost:3010 |
 | Defra ID stub (`defra-id-stub` profile) | http://localhost:3200 |
 
 (See each submodule's own `README.md` for ports and configuration specific to
 that service.)
+
+### Using the Admin UI
+
+The stack runs the internal, read-only Admin UI
+([`lib/epr-register-enrol-admin`](lib/epr-register-enrol-admin)) with its own
+Entra ID stub. If the submodule folder is empty, fetch it first:
+
+```bash
+git submodule update --init lib/epr-register-enrol-admin
+docker compose up --build -d epr-register-enrol-admin
+```
+
+Open http://localhost:3001 and sign in as `support.readonly@test.gov.uk` with
+password `pass`. `no.role@test.gov.uk`, with the same password, shows what a
+user without the role sees. The second command also starts the backends the
+Admin UI reads from.
+
+It signs its calls to the operator backend with a local-only secret
+(`local-dev-secret` in `compose.yml`). Its calls to the case management backend
+are unsigned, which that backend accepts in Development.
 
 ### Signing in with the Defra ID stub
 
