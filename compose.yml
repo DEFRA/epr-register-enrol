@@ -241,6 +241,11 @@ services:
       GOV_PAY__EA__API_KEY: ${GOV_PAY__EA__API_KEY:-}
       GOV_PAY__NRW__API_KEY: ${GOV_PAY__NRW__API_KEY:-}
       GovPay__FrontendBaseUrl: http://localhost:3000
+      # RA-968: the Admin UI (epr-register-enrol-admin) signs its calls to the
+      # admin API with this local-only secret.
+      ServiceClients__Clients__0__Name: admin
+      ServiceClients__Clients__0__ClientId: epr-register-enrol-admin
+      AUTH_SHARED_SECRET__ADMIN: local-dev-secret
     depends_on:
       floci:
         condition: service_healthy
@@ -337,6 +342,68 @@ services:
         - action: rebuild
           path: ./lib/epr-register-enrol-frontend/webpack.config.js
 
+
+################################################################################
+# RA-968: internal read-only Admin UI, on http://localhost:3001. Sign in through
+# the Entra ID stub as support.readonly@test.gov.uk, password "pass".
+# Calls to management-be are unsigned, which it accepts in Development.
+
+  epr-register-enrol-entra-stub:
+    image: defradigital/epr-register-enrol-entra-stub:${EPR_REGISTER_ENROL_ENTRA_STUB:-latest}
+    platform: linux/amd64
+    ports:
+      - '3010:3010'
+    environment:
+      # The browser reaches the stub on localhost; the Admin UI reaches it by
+      # its Compose name.
+      STUB_EXTERNAL_URL: http://localhost:3010
+      STUB_INTERNAL_URL: http://epr-register-enrol-entra-stub:3010
+      CALLBACK_ADMIN_URL: http://localhost:3001
+    networks:
+      - cdp-tenant
+
+  epr-register-enrol-admin:
+    build:
+      context: ./lib/epr-register-enrol-admin
+      target: development
+    ports:
+      - '3001:3000' # 3000 is the operator frontend
+    depends_on:
+      epr-register-enrol-entra-stub:
+        condition: service_started
+      # Not service_healthy: the backend's first build outlasts its healthcheck,
+      # which would fail `up`. The UI shows a banner until the backend answers.
+      epr-register-enrol-backend:
+        condition: service_started
+      case-management-backend:
+        condition: service_started
+    environment:
+      PORT: 3000
+      NODE_ENV: development
+      ENVIRONMENT: local
+      LOG_FORMAT: pino-pretty
+      SESSION_COOKIE_SECURE: false
+      AUTH_PROVIDER: defra-stub
+      ENTRA_STUB_URL: http://epr-register-enrol-entra-stub:3010
+      APP_BASE_URL: http://localhost:3001
+      BACKEND_URL: http://epr-register-enrol-backend:8080
+      BACKEND_API_SHARED_SECRET: local-dev-secret
+      MANAGEMENT_API_URL: http://case-management-backend:8085
+    networks:
+      - cdp-tenant
+    develop:
+      watch:
+        - action: sync
+          path: ./lib/epr-register-enrol-admin/src
+          target: /home/node/src
+          ignore:
+            - node_modules/
+        - action: rebuild
+          path: ./lib/epr-register-enrol-admin/package.json
+        - action: rebuild
+          path: ./lib/epr-register-enrol-admin/package-lock.json
+        - action: rebuild
+          path: ./lib/epr-register-enrol-admin/vite.config.js
 
 ################################################################################
 # Defra ID OIDC stub (opt-in: COMPOSE_PROFILES=defra-id-stub, see .env.example)
