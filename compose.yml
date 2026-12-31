@@ -371,8 +371,10 @@ services:
     depends_on:
       epr-register-enrol-entra-stub:
         condition: service_started
+      # Not service_healthy: the backend's first build outlasts its healthcheck,
+      # which would fail `up`. The UI shows a banner until the backend answers.
       epr-register-enrol-backend:
-        condition: service_healthy
+        condition: service_started
       case-management-backend:
         condition: service_started
     environment:
